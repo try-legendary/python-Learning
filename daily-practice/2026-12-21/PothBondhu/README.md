@@ -31,3 +31,14 @@ For example, Mirpur 10 → ECB → Kuril → NSU adds 16 + 19 + 12 minutes. The 
 [App.java](src/App.java) starts a loopback-only HTTP server using the JDK. The browser requests [sample routes](http://127.0.0.1:8080/routes?from=mirpur&to=nsu&sort=time). Each response line contains minutes, fare and stop IDs. The optional closed parameter uses comma-separated zero-based road positions. [app.js](web/app.js) handles translation, form controls and map drawing.
 
 [PlannerTest.java](test/PlannerTest.java) runs during the build. It checks both rankings across all 72 directed pairs, example prices and times, detours, unreachable destinations and invalid inputs. No external libraries are required.
+
+## Help make the first real commute possible
+
+We need evidence for a single direction of travel before adding real services. The first candidate is Mirpur 10 toward NSU. A direct bus is not assumed.
+
+- [Choose a starter task or learn how to submit a pull request](CONTRIBUTING.md)
+- [Propose a route with supporting evidence](https://github.com/try-legendary/python-Learning/issues/new?template=pothbondhu-route.yml)
+- [Report a bug or suggest a feature](https://github.com/try-legendary/python-Learning/issues/new?title=%5BPothBondhu%5D%20)
+- [See existing discussions](https://github.com/try-legendary/python-Learning/issues?q=is%3Aissue%20PothBondhu)
+
+Run `sh check.sh` with JDK 17+, curl and a POSIX shell to check the Java code and the packaged HTTP endpoints.
