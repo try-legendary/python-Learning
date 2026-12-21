@@ -1,0 +1,44 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Section Scout · NSU</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f5f1;color:#153932;font:16px system-ui;margin:0}main{max-width:990px;margin:auto;padding:5vw 20px}header{display:flex;justify-content:space-between;align-items:center}small,b{font-weight:700}small{letter-spacing:2px}h1{font-size:clamp(34px,5vw,56px);letter-spacing:-2px;margin:24px 0 0}p{line-height:1.55;color:#48635d}article{background:white;border:1px solid #d9e2dc;padding:22px;border-radius:18px;margin:14px 0}section{display:grid;grid-template-columns:1fr 1.1fr;gap:20px}button,select{background:white;color:inherit;border:1px solid #bccdc5;border-radius:9px;padding:10px;font:inherit;cursor:pointer}button:hover{background:#dcf2c7}label{display:flex;gap:10px;padding:13px 0;border-bottom:1px solid #e4ebe7;align-items:center}input{accent-color:#12674e;width:19px;height:19px}span{margin-left:auto;font-size:14px}h2{margin:0 0 12px;font-size:20px}.hero{background:#103f37;color:white}.hero small,.hero strong{color:#ccf593}strong{display:block;font-size:32px;margin:10px 0}summary{cursor:pointer}textarea{width:100%;font:14px monospace;line-height:1.7;margin:12px 0}footer{font-size:13px;color:#48635d}@media(max-width:760px){section{display:block}article{padding:16px}}
+</style><main><header><small>NSU / SECTION SCOUT</small><button id=reset>Reset demo</button></header>
+<h1>Find a shorter campus day</h1><p>Uncheck a section when it fills up. Compare clash-free routines by weekly time between classes.</p>
+<section><div><article><h2>Available sections</h2><div id=choices></div><p id=mode>Illustrative data · No live seat information</p><details><summary>Enter your own sections</summary><p>One per line. Use course, section, days and 24-hour times. Days are Sat, Sun, Mon, Tue, Wed, Thu or Fri, separated by commas. Up to 12 rows.</p><textarea rows=7 id=raw aria-label="Section list"></textarea><button id=apply>Apply sections</button><p id=error role=alert></p></details></article></div>
+<div><article class=hero aria-live=polite id=best></article><div id=more></div></div></section><footer>Unofficial offline planner · One section per course · Back-to-back classes allowed · Confirm seats and prerequisites with NSU.</footer></main>
+<script>
+const el=id=>document.getElementById(id),sample=`CSE115 01 Sun,Tue 09:00 10:30
+CSE115 02 Sun,Tue 12:30 14:00
+MAT116 01 Sun,Tue 10:30 12:00
+MAT116 02 Sun,Tue 14:00 15:30
+ENG102 01 Sun,Tue 12:30 14:00
+ENG102 02 Sun,Tue 16:00 17:30`;
+let rows;
+function read(data){
+let lines=data.trim().split(/\n/),seen=new Set;
+if(lines.length>12)throw Error('Use at most 12 sections.');
+return lines.map((line,i)=>{
+let [c,s,d,a,b,...rest]=line.trim().split(/\s+/),key=c+' '+s;
+let minutes=t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t)?Number(t.slice(0,2))*60+Number(t.slice(3)):NaN;
+let days=(d||'').split(',');
+if(!/^[A-Za-z0-9_-]+$/.test(c)||!s||!/^[-A-Za-z0-9_]+$/.test(s)||seen.has(key)||rest.length||!(minutes(a)<minutes(b))||days.some(x=>!['Sat','Sun','Mon','Tue','Wed','Thu','Fri'].includes(x))||new Set(days).size!==days.length)throw Error('Check row '+(i+1)+' for duplicate sections, days or invalid times.');
+seen.add(key);return {c,key,days,start:minutes(a),end:minutes(b),time:d.replaceAll(',','/')+' '+a+'–'+b,on:true}
+})}
+function render(){
+let plans=[[]];
+for(let c of new Set(rows.map(x=>x.c)))plans=plans.flatMap(p=>rows.filter(x=>x.on&&x.c===c).map(x=>[...p,x]));
+let valid=[];
+for(let p of plans){let gap=0,ok=true;
+p.sort((x,y)=>x.start-y.start);
+let last={};for(let x of p)for(let d of x.days){if(d in last){if(last[d]>x.start)ok=false;gap+=x.start-last[d]}last[d]=x.end}
+if(ok)valid.push({gap,p})}
+valid.sort((x,y)=>x.gap-y.gap);
+el('best').textContent='';el('more').textContent='';
+if(!valid.length){el('best').textContent='No clash-free routine. Enable another section or add alternatives for each course.';return}
+valid.forEach(({gap,p},i)=>{let box=i?document.createElement('article'):el('best');if(i)el('more').append(box);
+box.innerHTML='<small>'+(i?'BACKUP '+i:'BEST FIT · 1 OF '+valid.length)+'</small><strong>'+gap+' min / week</strong>'+p.map(x=>'<label><b>'+x.key+'</b><span>'+x.time+'</span></label>').join('')})
+}
+function loadRows(data,demo){try{rows=read(data)}catch(e){el('error').textContent=e.message;return}
+el('error').textContent='';el('mode').textContent=demo?'Illustrative data · No live seat information':'Your entries · Offline only';el('raw').value=data;el('choices').textContent='';
+rows.forEach(x=>{let l=document.createElement('label');l.innerHTML='<input type=checkbox checked><b>'+x.key+'</b><span>'+x.time+'</span>';l.firstChild.onchange=e=>{x.on=e.target.checked;render()};el('choices').append(l)});render()}
+el('reset').onclick=()=>loadRows(sample,true);el('apply').onclick=()=>loadRows(el('raw').value,false);loadRows(sample,true)
+</script></html>
