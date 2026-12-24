@@ -1,7 +1,7 @@
 """Course Path • Four original Python exercises and an offline CLI.
 
 Run python solutions.py --test or python solutions.py courses.json
-Example courses.json: {"Intro": [], "Math": [], "AI": ["Intro", "Math"]}
+Use --completed COURSE for each course you have already passed.
 Every course takes one term. All prerequisites must finish before enrollment.
 Assumes unlimited seats and no credit limit. Requires Python 3.9+.
 """
@@ -57,6 +57,23 @@ def critical_path(graph, schedule):
         path.append(end)
         end = parent[end]
     return path[::-1]
+
+
+def remaining_courses(graph, completed):
+    """Remove completed courses and the prerequisites they satisfy."""
+    completed = set(completed)
+    unknown = completed - graph.keys()
+    if unknown:
+        raise ValueError("Unknown completed courses: " + ", ".join(sorted(unknown)))
+    for course in sorted(completed):
+        unmet = graph[course] - completed
+        if unmet:
+            raise ValueError(
+                f"Completed course {course!r} has unlisted prerequisites: "
+                + ", ".join(sorted(unmet))
+            )
+    return {course: needs - completed for course, needs in graph.items()
+            if course not in completed}
 
 
 def affected(graph, missing):
@@ -116,10 +133,31 @@ class Checks(unittest.TestCase):
         with self.assertRaises(ValueError):
             affected(self.graph, "X")
 
+    def test_completed_courses_change_the_remaining_plan(self):
+        graph = remaining_courses(self.graph, ["A", "B", "B"])
+        schedule = terms(graph)
+        self.assertEqual(schedule, [["C", "E"], ["D"]])
+        self.assertEqual(critical_path(graph, schedule), ["C", "D"])
+        self.assertEqual(affected(graph, "C"), {"D"})
+        self.assertEqual(self.graph["D"], {"B", "C"})
+
+    def test_every_course_complete(self):
+        self.assertEqual(remaining_courses(self.graph, self.graph), {})
+
+    def test_unknown_completed_course(self):
+        with self.assertRaisesRegex(ValueError, "Unknown completed courses: X"):
+            remaining_courses(self.graph, ["X"])
+
+    def test_completed_course_without_its_prerequisite(self):
+        with self.assertRaisesRegex(ValueError, "unlisted prerequisites: A"):
+            remaining_courses(self.graph, ["B"])
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("catalog", nargs="?")
+    parser.add_argument("--completed", action="append", default=[],
+                        metavar="COURSE", help="Course already passed (repeatable)")
     parser.add_argument("--missing", help="Show courses affected by a missing prerequisite")
     parser.add_argument("--test", action="store_true")
     args = parser.parse_args()
@@ -131,6 +169,11 @@ if __name__ == "__main__":
         with open(args.catalog, encoding="utf-8") as source:
             graph = prerequisites(json.load(source))
         schedule = terms(graph)
+        if args.completed:
+            graph = remaining_courses(graph, args.completed)
+            schedule = terms(graph)
+        if not schedule:
+            print("No courses remaining.")
         for i, batch in enumerate(schedule, 1):
             print(f"Term {i}:", ", ".join(batch))
         print("Critical path:", " -> ".join(critical_path(graph, schedule)) or "none")

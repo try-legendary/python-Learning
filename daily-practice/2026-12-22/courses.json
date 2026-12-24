@@ -1,0 +1,7 @@
+{
+  "Intro to Python": [],
+  "Discrete Math": [],
+  "Data Structures": ["Intro to Python"],
+  "Algorithms": ["Data Structures", "Discrete Math"],
+  "Capstone": ["Algorithms"]
+}
